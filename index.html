@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Викторина: Музей Боевой Славы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Roboto:wght@300;400;500&display=swap');
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f3f4f6;
+        }
+        h1, h2, h3 {
+            font-family: 'Merriweather', serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full bg-white rounded-xl shadow-2xl overflow-hidden border-t-4 border-amber-600" id="app">
+        
+        <!-- Header -->
+        <div class="bg-slate-800 p-6 text-center relative">
+            <div class="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
+            <h1 class="text-2xl md:text-3xl font-bold text-amber-500 mb-2">Музей Боевой Славы</h1>
+            <p class="text-slate-300 text-sm md:text-base">Школа №4 города Костаная</p>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="p-8 text-center fade-in">
+            <div class="mb-6 text-slate-600">
+                <i class="fas fa-museum text-6xl text-slate-400 mb-4"></i>
+                <p class="text-lg">Добро пожаловать!</p>
+                <p class="mt-2">Вам будет предложено 10 фактов о музее. Ваша задача — определить, какие из них правда, а какие — ложь.</p>
+            </div>
+            <button onclick="startGame()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-8 rounded-full transition transform hover:scale-105 shadow-lg">
+                Начать викторину
+            </button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="hidden p-6 md:p-8 fade-in relative">
+            <!-- Progress -->
+            <div class="flex justify-between items-center mb-6 text-sm text-slate-500 font-medium">
+                <span>Вопрос <span id="current-question-num">1</span> из 10</span>
+                <span>Счет: <span id="score" class="text-amber-600 font-bold">0</span></span>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-200 rounded-full h-2 mb-8">
+                <div id="progress-bar" class="bg-amber-600 h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-slate-50 rounded-lg p-6 border border-slate-200 shadow-inner mb-8 min-h-[160px] flex items-center justify-center">
+                <h3 id="question-text" class="text-xl text-center text-slate-800 font-serif leading-relaxed">
+                    <!-- Question goes here -->
+                </h3>
+            </div>
+
+            <!-- Buttons -->
+            <div id="action-buttons" class="grid grid-cols-2 gap-4">
+                <button onclick="handleAnswer(true)" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white py-4 px-6 rounded-lg transition shadow-md font-bold text-lg">
+                    <i class="fas fa-check"></i> Правда
+                </button>
+                <button onclick="handleAnswer(false)" class="flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white py-4 px-6 rounded-lg transition shadow-md font-bold text-lg">
+                    <i class="fas fa-times"></i> Ложь
+                </button>
+            </div>
+
+            <!-- Feedback Area (Hidden initially) -->
+            <div id="feedback-area" class="hidden mt-6 p-4 rounded-lg text-center fade-in">
+                <div id="feedback-icon" class="text-4xl mb-2"></div>
+                <h4 id="feedback-title" class="text-xl font-bold mb-2"></h4>
+                <p id="feedback-text" class="text-slate-700"></p>
+                <button onclick="nextQuestion()" class="mt-4 bg-slate-800 hover:bg-slate-900 text-white py-2 px-6 rounded-full transition">
+                    Далее <i class="fas fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-8 text-center fade-in">
+            <div class="mb-6">
+                <i class="fas fa-award text-amber-500 text-6xl mb-4 animate-bounce"></i>
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Результаты</h2>
+                <p class="text-slate-600">Вы завершили викторину!</p>
+            </div>
+            
+            <div class="bg-slate-100 p-6 rounded-lg mb-8">
+                <p class="text-lg">Ваш результат:</p>
+                <p class="text-4xl font-bold text-amber-600 mt-2"><span id="final-score">0</span> / 10</p>
+                <p id="final-message" class="mt-4 text-slate-700 italic font-serif"></p>
+            </div>
+
+            <button onclick="restartGame()" class="text-slate-600 hover:text-slate-800 font-medium underline">
+                Пройти заново
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const questions = [
+            {
+                text: "История музея началась 7 сентября 1966 года.",
+                isTrue: true,
+                explanation: "Это абсолютно верно. Именно эта дата считается днем начала истории музея."
+            },
+            {
+                text: "Идея создания музея возникла после радиопередачи о ветеранах.",
+                isTrue: false,
+                explanation: "Неверно. Все началось с обычной заметки в областной газете, которую прочитала учительница Ада Яковлевна Карагодина."
+            },
+            {
+                text: "Первыми экспонатами музея стали личные вещи героев, штурмовавших Рейхстаг.",
+                isTrue: true,
+                explanation: "Верно. Петр Кутыш, Кирилл Волочаев, Иван Мищенко и другие герои передали свои вещи первыми."
+            },
+            {
+                text: "На сегодняшний день в музее хранится более 10 000 экспонатов.",
+                isTrue: false,
+                explanation: "Неверно. Согласно тексту, в коллекции хранится более 3500 экспонатов."
+            },
+            {
+                text: "Школьные экспедиции проходили по местам боёв 150-й стрелковой дивизии.",
+                isTrue: true,
+                explanation: "Верно. Следопыты прошли путь от станции Валдай до Риги."
+            },
+            {
+                text: "Мемориал «Вечным сынам Отчизны» появился во дворе школы в 1945 году.",
+                isTrue: false,
+                explanation: "Это ложь. Мемориал появился значительно позже — в 1979 году."
+            },
+            {
+                text: "Макет мемориала был прислан ветеранами из Ленинграда.",
+                isTrue: true,
+                explanation: "Верно. Супруги Шебашёвы, друзья школы, прислали макет из Ленинграда."
+            },
+            {
+                text: "В 1985 году музей получил Золотую медаль на выставке ВДНХ в Москве.",
+                isTrue: false,
+                explanation: "Неверно. Музей стал бронзовым призёром Всесоюзного смотра на ВДНХ."
+            },
+            {
+                text: "Девизом музея стали слова Рахимжана Кошкарбаева о памяти и духе народа.",
+                isTrue: true,
+                explanation: "Верно. «Смерть памяти — это смерть духа», — эти слова являются девизом."
+            },
+            {
+                text: "Поисковой работой руководила директор школы Генриетта Елисеевна Коршун.",
+                isTrue: true,
+                explanation: "Верно. Под её руководством педагоги и школьники вели переписку с архивами по всей стране."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const currentQuestionNum = document.getElementById('current-question-num');
+        const scoreDisplay = document.getElementById('score');
+        const progressBar = document.getElementById('progress-bar');
+        const feedbackArea = document.getElementById('feedback-area');
+        const actionButtons = document.getElementById('action-buttons');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackIcon = document.getElementById('feedback-icon');
+
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestionIndex];
+            questionText.textContent = q.text;
+            currentQuestionNum.textContent = currentQuestionIndex + 1;
+            scoreDisplay.textContent = score;
+            
+            // Reset UI
+            feedbackArea.classList.add('hidden');
+            actionButtons.classList.remove('hidden');
+            
+            // Update progress bar
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function handleAnswer(userAnswer) {
+            const q = questions[currentQuestionIndex];
+            const isCorrect = userAnswer === q.isTrue;
+
+            actionButtons.classList.add('hidden');
+            feedbackArea.classList.remove('hidden');
+
+            if (isCorrect) {
+                score++;
+                scoreDisplay.textContent = score;
+                feedbackArea.className = "mt-6 p-4 rounded-lg text-center fade-in bg-emerald-100 border border-emerald-200";
+                feedbackIcon.innerHTML = '<i class="fas fa-check-circle text-emerald-600"></i>';
+                feedbackTitle.textContent = "Правильно!";
+                feedbackTitle.className = "text-xl font-bold mb-2 text-emerald-800";
+            } else {
+                feedbackArea.className = "mt-6 p-4 rounded-lg text-center fade-in bg-rose-100 border border-rose-200";
+                feedbackIcon.innerHTML = '<i class="fas fa-times-circle text-rose-600"></i>';
+                feedbackTitle.textContent = "Ошибка";
+                feedbackTitle.className = "text-xl font-bold mb-2 text-rose-800";
+            }
+
+            feedbackText.textContent = q.explanation;
+            
+            // Update progress fully for the current step
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.getElementById('final-score').textContent = score;
+
+            const messageEl = document.getElementById('final-message');
+            if (score === 10) {
+                messageEl.textContent = "Великолепно! Вы настоящий хранитель истории!";
+            } else if (score >= 7) {
+                messageEl.textContent = "Отличный результат! Вы хорошо запомнили рассказ.";
+            } else if (score >= 4) {
+                messageEl.textContent = "Неплохо, но некоторые детали стоит освежить в памяти.";
+            } else {
+                messageEl.textContent = "Попробуйте прочитать текст еще раз и пройдите тест заново!";
+            }
+        }
+
+        function restartGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
